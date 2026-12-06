@@ -43,4 +43,15 @@ class DecisionClientTest < Minitest::Test
     end
     assert_match(/unknown option/, error.message)
   end
+
+  def test_rejects_incomplete_probability_distribution
+    FakeHTTP.response = OpenStruct.new(code: "200", body: JSON.generate(
+      answers: { selection: { choice: "a", probabilities: { a: 1.0 } } }
+    ))
+    error = assert_raises(RuntimeError) do
+      DecisionClient.new(api_key: "x", http: FakeHTTP)
+                    .choose(context: "x", question: "q", options: { "a" => "A", "other" => "Other" })
+    end
+    assert_match(/invalid probability distribution/, error.message)
+  end
 end

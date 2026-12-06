@@ -38,11 +38,17 @@ class DecisionClient
     payload = JSON.parse(response.body)
     answer = payload.dig("answers", "selection") || payload.fetch("selection")
     choice = answer.fetch("choice")
-    probabilities = answer.fetch("probabilities")
     raise "Decision API returned an unknown option" unless options.key?(choice)
 
-    { choice: choice, probabilities: probabilities.transform_values(&:to_f) }
-  rescue JSON::ParserError, KeyError, NoMethodError => e
+    probabilities = answer.fetch("probabilities").transform_values { |value| Float(value) }
+    unless probabilities.keys.sort == options.keys.sort &&
+           probabilities.values.all? { |value| value.finite? && value.between?(0.0, 1.0) } &&
+           (probabilities.values.sum - 1.0).abs <= 0.02
+      raise "Decision API returned an invalid probability distribution"
+    end
+
+    { choice: choice, probabilities: probabilities }
+  rescue JSON::ParserError, KeyError, NoMethodError, ArgumentError, TypeError => e
     raise "Invalid Decision API response: #{e.message}"
   end
 end

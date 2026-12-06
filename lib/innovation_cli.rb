@@ -112,6 +112,6 @@ class InnovationCLI
     end
     solution = results.fetch(2).fetch(:user)
     @output.puts "TRIZ notu: #{Catalog::DESCRIPTIONS.fetch(solution)}"
-    @output.puts "Süre notu: Ölçüm API çağrısının uçtan uca süresidir; Google model işlem süresi 50–100 ms, uçtan uca 150–250 ms bildiriyor."
+    @output.puts "Süre notu: Gösterilen süre bu API çağrısının uçtan uca ölçümüdür. Ödev metni generative LLM için 5–11 sn örnek aralığı verir; Google Gemini Decision için 50–100 ms model ve 150–250 ms uçtan uca bildiriyor."
   end
 end
