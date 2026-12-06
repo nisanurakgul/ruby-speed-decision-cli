@@ -54,4 +54,13 @@ class DecisionClientTest < Minitest::Test
     end
     assert_match(/invalid probability distribution/, error.message)
   end
+
+  def test_rejects_http_failures
+    FakeHTTP.response = OpenStruct.new(code: "503", body: "temporarily unavailable")
+    error = assert_raises(RuntimeError) do
+      DecisionClient.new(api_key: "x", http: FakeHTTP)
+                    .choose(context: "x", question: "q", options: { "a" => "A", "other" => "Other" })
+    end
+    assert_match(/HTTP 503/, error.message)
+  end
 end
