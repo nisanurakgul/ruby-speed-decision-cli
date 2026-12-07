@@ -2,19 +2,31 @@
 
 Ruby 3.4 CLI for comparing a user's software engineering decisions with a closed-set System 1 model, then mapping the trade-off to a TRIZ-inspired engineering principle.
 
-## Run
+## Installation and execution
+
+Install Ruby 3.4 and confirm it is on your PATH:
 
 ```sh
-ruby yenilik.rb
+ruby --version
 ```
 
-Without a key the user journey and local tests work, but model scoring reports an unavailable API. Set `GEMINI_API_KEY` in the environment for live scoring (Google AI Studio). The program makes three requests to Gemini Decision 1. Each result is checked against the supplied options; `other` is included for every question. API/network errors fail closed and leave that step unscored. The displayed latency is measured end-to-end by this CLI.
+Clone or download this repository. It uses only Ruby standard libraries, so no gem installation is required.
 
-```sh
-# PowerShell
+Set `GEMINI_API_KEY` in your environment to enable live scoring. In PowerShell, for the current session:
+
+```powershell
 $env:GEMINI_API_KEY = "your-key"
+```
+
+The CLI sends real requests to Google's Gemini Decisions API through the existing `DecisionClient`. A live API request through `DecisionClient` was successfully verified. The application makes three requests for each scenario. Each result is checked against the supplied options; `other` is included for every question. API/network errors fail closed and leave that step unscored. The displayed latency is measured end-to-end by this CLI.
+
+Run the CLI from the repository directory:
+
+```sh
 ruby yenilik.rb
 ```
+
+Without a key, the interactive journey still runs, but model scoring reports an unavailable API.
 
 ## Tests
 

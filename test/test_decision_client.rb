@@ -56,11 +56,27 @@ class DecisionClientTest < Minitest::Test
   end
 
   def test_rejects_http_failures
-    FakeHTTP.response = OpenStruct.new(code: "503", body: "temporarily unavailable")
+    FakeHTTP.response = OpenStruct.new(code: "503", body: JSON.generate(
+      error: { message: "temporarily unavailable" }
+    ))
     error = assert_raises(RuntimeError) do
       DecisionClient.new(api_key: "x", http: FakeHTTP)
                     .choose(context: "x", question: "q", options: { "a" => "A", "other" => "Other" })
     end
     assert_match(/HTTP 503/, error.message)
+    assert_match(/temporarily unavailable/, error.message)
+  end
+
+  def test_redacts_api_key_from_http_error_body
+    FakeHTTP.response = OpenStruct.new(code: "400", body: JSON.generate(
+      error: { message: "invalid request containing secret-key-value" }
+    ))
+    error = assert_raises(RuntimeError) do
+      DecisionClient.new(api_key: "secret-key-value", http: FakeHTTP)
+                    .choose(context: "x", question: "q", options: { "other" => "Other" })
+    end
+    assert_match(/HTTP 400/, error.message)
+    assert_match(/\[REDACTED\]/, error.message)
+    refute_match(/secret-key-value/, error.message)
   end
 end

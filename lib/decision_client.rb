@@ -32,7 +32,9 @@ class DecisionClient
       connection.request(request)
     end
     unless response.code.to_i.between?(200, 299)
-      raise "Decision API returned HTTP #{response.code}"
+      details = error_details(response.body)
+      details = details.gsub(@api_key, "[REDACTED]") unless @api_key.empty?
+      raise "Decision API returned HTTP #{response.code}: #{details}"
     end
 
     payload = JSON.parse(response.body)
@@ -50,5 +52,18 @@ class DecisionClient
     { choice: choice, probabilities: probabilities }
   rescue JSON::ParserError, KeyError, NoMethodError, ArgumentError, TypeError => e
     raise "Invalid Decision API response: #{e.message}"
+  end
+
+  private
+
+  def error_details(body)
+    payload = JSON.parse(body)
+    if payload.is_a?(Hash) && payload.dig("error", "message").is_a?(String)
+      payload.dig("error", "message")
+    else
+      body.to_s
+    end
+  rescue JSON::ParserError
+    body.to_s
   end
 end
