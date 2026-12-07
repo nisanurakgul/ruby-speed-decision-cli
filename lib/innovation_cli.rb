@@ -85,26 +85,31 @@ class InnovationCLI
   def print_card(intention, results)
     @output.puts "\n=== KARNE ==="
     @output.puts "Niyet: #{intention}"
+    widths = [15, 32, 7, 32, 7, 7]
+    headers = ["Step", "Model choice", "P", "Your choice", "Penalty", "ms"]
+    border = "+#{widths.map { |width| "-" * (width + 2) }.join('+')}+"
+    @output.puts border
+    @output.puts table_row(headers, widths)
+    @output.puts border
     total = 0
     scored_count = 0
     results.each do |result|
       model = result.fetch(:model)
       unless model
-        @output.puts "#{result.fetch(:title)}: model sonucu yok; puanlanmadı."
+        @output.puts table_row([result.fetch(:title), "Not scored", "—",
+                                result.fetch(:options).fetch(result.fetch(:user)), "—", "—"], widths)
         next
       end
       score = Scorecard.penalty(model.fetch(:probabilities), result.fetch(:user))
       total += score.fetch(:penalty)
       scored_count += 1
       chosen_label = result.fetch(:options).fetch(score.fetch(:top))
-      @output.puts format("%s: model %s (%0.1f%%), sen %s → %d ceza | %d ms",
-                          result.fetch(:title), chosen_label, score.fetch(:probability) * 100,
-                          result.fetch(:options).fetch(result.fetch(:user)), score.fetch(:penalty), result.fetch(:ms))
-      if score.fetch(:second)
-        key, probability = score.fetch(:second)
-        @output.puts format("  İkinci aday: %s (%0.1f%%)", result.fetch(:options).fetch(key), probability.to_f * 100)
-      end
+      @output.puts table_row([result.fetch(:title), chosen_label,
+                              format("%.1f%%", score.fetch(:probability) * 100),
+                              result.fetch(:options).fetch(result.fetch(:user)),
+                              score.fetch(:penalty), result.fetch(:ms)], widths)
     end
+    @output.puts border
     if scored_count.positive?
       @output.puts "Toplam ceza: #{total} | Seviye: #{Scorecard.level(total)}"
     else
@@ -113,5 +118,14 @@ class InnovationCLI
     solution = results.fetch(2).fetch(:user)
     @output.puts "TRIZ notu: #{Catalog::DESCRIPTIONS.fetch(solution)}"
     @output.puts "Süre notu: Gösterilen süre bu API çağrısının uçtan uca ölçümüdür. Ödev metni generative LLM için 5–11 sn örnek aralığı verir; Google Gemini Decision için 50–100 ms model ve 150–250 ms uçtan uca bildiriyor."
+  end
+
+  def table_row(values, widths)
+    cells = values.zip(widths).map do |value, width|
+      text = value.to_s
+      text = "#{text[0, width - 3]}..." if text.length > width
+      " #{text.ljust(width)} "
+    end
+    "|#{cells.join('|')}|"
   end
 end

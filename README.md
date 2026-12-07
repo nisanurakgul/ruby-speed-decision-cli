@@ -24,14 +24,13 @@ ruby -Itest -e "Dir['test/test_*.rb'].each { |f| require_relative f }"
 
 ## Fortune 500 and Jev research
 
-**Evidence limit:** As of this research, public material does not identify a named Fortune 500 company with a verifiable Jev deployment and a detailed use case. TypeSafe's own financing post claims that roughly one-third of Fortune 500 companies use Jev, but does not name them; that aggregate claim cannot support a named company case study. I do not present an unnamed company as an established case.
-
-The closest documented Jev deployment is **Jack & Jill**, a talent marketplace (not established by the source as a Fortune 500 company). TypeSafe's case study says it replaced Gemini 3.1 Flash Lite with Jev for candidate matching, reporting similar accuracy, 88% lower cost, and roughly 50% faster completion. This is a bounded ranking/selection step over candidate matches: a fixed-choice decision produces a machine-usable result. That workload favors a decision model over a generative LLM because it needs ranking/selection rather than explanatory prose; the reported cost and speed comparison is TypeSafe's own case study, not an independent benchmark. Thus the public sources support a real named Jev use case, and separately an unnamed Fortune 500 adoption claim, but do not establish that Jack & Jill is Fortune 500.
+**Verified Fortune 500 use case — Workday Sana:** Fortune lists Workday at **No. 430 on the 2026 Fortune 500**. In its October 2026 Sana announcement, Workday says Sana's task-adaptive interface is powered by TypeSafe Jev; examples include showing a paycheck card or a leave-request date picker. The New Stack reports that Jev chooses among Workday's predefined design-system components instead of having a generative model create a complete interface. Workday's chief AI officer said the usual full-interface generative approach was “quite slow” and described component selection as near-instant. The sourced motivation is therefore a closed-set UI selection task with latency needs; the articles give no measured Workday-vs-LLM benchmark or Workday-specific latency figures, so none are claimed here.
 
 Sources:
 
-- [TypeSafe: Jack & Jill Jev case study](https://typesafe.ai/blog/jack-jill-jev-case-study)
-- [TypeSafe: Series AI announcement](https://typesafe.ai/blog/series-ai) (company's unnamed Fortune 500 adoption claim)
+- [Fortune: Workday company profile and 2026 Fortune 500 rank](https://fortune.com/company/workday/)
+- [Workday: Sana announcement naming Jev](https://investor.workday.com/news-and-events/press-releases/news-details/2026/Sana-Is-the-New-Workday-Home-A-Dynamic-Agentic-Experience-Built-to-Finish-the-Work-Not-Just-Answer-Questions/default.aspx)
+- [The New Stack: Workday's Jev use case and rationale](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)
 - [Google DeepMind: Gemini Decisions API](https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/) (decision API options, probabilities, and reported latency)
 
 ## Sample scorecard
@@ -39,10 +38,14 @@ Sources:
 ```text
 === KARNE ===
 Niyet: API is slow and reviews are piling up
-Problem: model Slow response time (72.0%), you Slow response time → 0 penalty | 182 ms
-Trade-off: model Memory / storage use increases (48.0%), you Infrastructure or operating cost increases → 1 penalty | 176 ms
-TRIZ solution: model Caching (80.0%), you Caching → 0 penalty | 169 ms
-Total penalty: 1 | Level: TRIZ Explorer
++-----------------+----------------------------------+---------+----------------------------------+---------+---------+
+| Step            | Model choice                     | P       | Your choice                      | Penalty | ms      |
++-----------------+----------------------------------+---------+----------------------------------+---------+---------+
+| Problem         | Slow response time               | 72.0%   | Slow response time               | 0       | 182     |
+| Trade-off       | Memory / storage use increases   | 48.0%   | Infrastructure cost increases    | 1       | 176     |
+| TRIZ solution   | Caching                          | 80.0%   | Caching                          | 0       | 169     |
++-----------------+----------------------------------+---------+----------------------------------+---------+---------+
+Penalty: 1 | Level: TRIZ Explorer
 TRIZ note: Store reusable results to reduce repeated work.
 ```
 
