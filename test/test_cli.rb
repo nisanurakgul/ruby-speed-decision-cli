@@ -29,7 +29,8 @@ class InnovationCLITest < Minitest::Test
     def report(choice) = choice == "none" ? { applied: false, message: "Hiçbiri seçildi; çözüm önerilmedi." } : { applied: true, message: "adapter applied" }
     def benchmark
       summary = { samples: [1, 2, 3, 4, 5], average: 3, minimum: 1, maximum: 5 }
-      { before: summary, after: summary, runs: 5, items: 10 }
+      { before: summary, after: summary, runs: 5, items: 10,
+        copies_before: 3, adapters_after: 1, gems_before: 0, gems_after: 1 }
     end
   end
 

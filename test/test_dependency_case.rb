@@ -2,7 +2,6 @@
 
 require "minitest/autorun"
 require "tmpdir"
-require "fileutils"
 require_relative "../lib/dependency_case"
 
 class DependencyCaseTest < Minitest::Test
@@ -26,6 +25,12 @@ class DependencyCaseTest < Minitest::Test
     assert_equal "wrapper_gem", outcome.fetch(:approach)
   end
 
+  def test_rainbow_gem_is_loaded_and_adapter_uses_it
+    assert Gem.loaded_specs.key?("rainbow")
+    adapter = ColorAdapter.new(enabled: true)
+    assert_equal "\e[32mok\e[0m", adapter.success("ok")
+  end
+
   def test_lockfile_scanner_reads_dependency_names
     Dir.mktmpdir do |dir|
       lock = File.join(dir, "Gemfile.lock")
@@ -41,5 +46,7 @@ class DependencyCaseTest < Minitest::Test
     assert_equal 5, result.fetch(:after).fetch(:samples).length
     assert_operator result.fetch(:before).fetch(:minimum), :<=, result.fetch(:before).fetch(:maximum)
     assert_operator result.fetch(:after).fetch(:minimum), :<=, result.fetch(:after).fetch(:maximum)
+    assert_equal 1, result.fetch(:gems_after)
+    assert_equal 0, result.fetch(:gems_before)
   end
 end

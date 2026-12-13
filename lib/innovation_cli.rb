@@ -2,6 +2,7 @@
 
 require_relative "dependency_case"
 require_relative "decision_client"
+require_relative "color_adapter"
 
 class InnovationCLI
   def initialize(input: $stdin, output: $stdout, client: nil, case_tool: DependencyCase.new)
@@ -9,6 +10,7 @@ class InnovationCLI
     @output = output
     @client = client
     @case_tool = case_tool
+    @style = ColorAdapter.new(enabled: @output.tty?)
   end
 
   def run
@@ -23,11 +25,12 @@ class InnovationCLI
     return if context.nil? || context.empty?
 
     choice, probabilities, latency = decide(context)
-    @output.puts "Jev: #{choice ? @case_tool.options.fetch(choice) : 'yanıt yok'} | ms: #{latency || 'ölçülemedi'}"
+    @output.puts @style.success("Jev: #{@case_tool.options.fetch(choice)} | ms: #{latency}") if choice
+    @output.puts @style.failure("Jev: yanıt yok | ms: ölçülemedi") unless choice
     @output.puts "Olasılıklar: #{probabilities.map { |key, value| "#{@case_tool.options.fetch(key)}=#{format('%.1f%%', value * 100)}" }.join(' | ')}" if probabilities
     if choice
       outcome = @case_tool.report(choice)
-      @output.puts outcome.fetch(:message)
+      @output.puts(choice == "none" ? @style.caution(outcome.fetch(:message)) : @style.success(outcome.fetch(:message)))
     else
       @output.puts "Jev kararı yok; çözüm uygulanmadı."
     end
@@ -52,15 +55,20 @@ class InnovationCLI
   end
 
   def show_measurements(result)
-    @output.puts "\nYerel benchmark — gerçek ölçüm (aynı iş yükü, #{result.fetch(:runs)} koşu × #{result.fetch(:items)} öğe):"
-    @output.puts "Ölçüt          | Önce (kopya kod) | Sonra (#24 helper)"
+    @output.puts "\nRenk formatlama benchmark'ı — gerçek ölçüm (#{result.fetch(:runs)} koşu × #{result.fetch(:items)} öğe):"
+    @output.puts "Ölçüt          | Önce (elle ANSI) | Sonra (Rainbow gem)"
     %i[average minimum maximum].zip(%w[Ortalama Min Maks]).each do |key, label|
       before = result.fetch(:before).fetch(key)
       after = result.fetch(:after).fetch(key)
       @output.puts "#{label.ljust(14)} | #{format('%9.3f ms', before)}      | #{format('%9.3f ms', after)}"
     end
+    before_avg = result.fetch(:before).fetch(:average)
+    after_avg = result.fetch(:after).fetch(:average)
+    improvement = ((before_avg - after_avg) / before_avg) * 100
     @output.puts "Her koşu ms — önce: #{result.fetch(:before).fetch(:samples).join(', ')}"
     @output.puts "Her koşu ms — sonra: #{result.fetch(:after).fetch(:samples).join(', ')}"
-    @output.puts "Not: benchmark yerel sentetik normalizasyon işidir; güvenlik ve bağımlılık etkisi Gemfile.lock sayımıyla ayrıca gözlenir."
+    @output.puts "Ortalama süre değişimi: #{format('%+.1f%%', improvement)} (negatif değer gem yolunun daha yavaş olduğunu gösterir)."
+    @output.puts "Kod kopyası: #{result.fetch(:copies_before)} → #{result.fetch(:adapters_after)} adapter; runtime gem: #{result.fetch(:gems_before)} → #{result.fetch(:gems_after)}."
+    @output.puts "Bu sentetik biçimlendirme iş yüküdür; uygulamanın gerçek çıktısı Rainbow adapter'ını kullanır. Gem güvenlik açığı denetimi değildir."
   end
 end

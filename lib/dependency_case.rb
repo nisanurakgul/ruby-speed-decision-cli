@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
-require "benchmark"
+require_relative "color_adapter"
 
 class DependencyCase
   RUNS = 5
@@ -29,41 +29,58 @@ class DependencyCase
     end.uniq
   end
 
+  def runtime_gems
+    gemfile = File.expand_path("../Gemfile", __dir__)
+    return [] unless File.file?(gemfile)
+
+    File.readlines(gemfile).filter_map do |line|
+      next if line.include?("group: :test")
+
+      match = line.match(/^gem\s+["']([^"']+)["']/)
+      match && match[1]
+    end.uniq
+  end
+
   def benchmark
-    before = Array.new(RUNS) { measure { duplicated_format(ITEMS) } }
-    after = Array.new(RUNS) { measure { shared_format(ITEMS) } }
-    { before: summarize(before), after: summarize(after), runs: RUNS, items: ITEMS }
+    before = Array.new(RUNS) { measure { manual_color_batch(ITEMS) } }
+    after = Array.new(RUNS) { measure { gem_color_batch(ITEMS) } }
+    { before: summarize(before), after: summarize(after), runs: RUNS, items: ITEMS,
+      copies_before: 3, adapters_after: 1, gems_before: 0, gems_after: runtime_gems.length }
   end
 
   def report(choice)
     return { applied: false, message: "Hiçbiri seçildi; çözüm önerilmedi." } if choice == "none"
-    return { applied: false, message: "Seçilen yaklaşım bu stdlib prototipinde uygulanmadı; inceleme gerekir." } unless %w[stdlib wrapper_gem vendor].include?(choice)
+    return { applied: false, message: "Seçilen yaklaşım bu prototipte uygulanmadı; inceleme gerekir." } unless %w[stdlib wrapper_gem vendor].include?(choice)
 
-    { applied: true, message: "#24 Aracı prototipi: aynı normalizasyon üç kopya yerine tek helper'da tanımlandı. Bu seçim bir gem kurmaz veya çalıştırmaz.", approach: choice }
+    return { applied: false, message: "Stdlib yeter seçildi; gem'i alternatif olarak kullanmaya devam et." , approach: choice } if choice == "stdlib"
+    return { applied: false, message: "Vendor seçildi; vendorlama otomatik yapılmadı.", approach: choice } if choice == "vendor"
+
+    { applied: true, message: "#24 Aracı etkin: Rainbow gem'i tek ColorAdapter arkasından kullanılıyor.", approach: choice }
   end
 
   private
 
-  def duplicated_format(count)
+  def manual_color_batch(count)
+    Rainbow.enabled = true
     count.times do |index|
-      value = "  gem-#{index}  "
-      value.strip.downcase.gsub("-", "_")
-      value.strip.downcase.gsub("-", "_")
-      value.strip.downcase.gsub("-", "_")
+      text = "status-#{index}"
+      "\e[32m#{text}\e[0m"
+      "\e[33m#{text}\e[0m"
+      "\e[31m#{text}\e[0m"
     end
   end
 
-  def shared_format(count)
+  def gem_color_batch(count)
+    Rainbow.enabled = true
+    adapter = ColorAdapter.new
     count.times do |index|
-      value = "  gem-#{index}  "
-      normalize_name(value)
-      normalize_name(value)
-      normalize_name(value)
+      text = "status-#{index}"
+      adapter.success(text)
+      adapter.caution(text)
+      adapter.failure(text)
     end
-  end
-
-  def normalize_name(value)
-    value.strip.downcase.gsub("-", "_")
+  ensure
+    Rainbow.enabled = false
   end
 
   def measure
