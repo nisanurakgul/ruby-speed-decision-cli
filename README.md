@@ -5,16 +5,19 @@
 | Başlık | Vaka |
 |---|---|
 | Problem | Tekrarlanan ANSI terminal durum biçimlendirmesini gem arkasında toplamak |
-| İyileşen | Elle yazılan ANSI kaçış şablonu: karşılaştırma fixture'ında 3 → aktif `ColorAdapter` yolunda 0 |
+| İyileşen | Elle ANSI kaçış şablonu: baseline fixture'ında 3 → Rainbow adapter yolunda 0 |
 | Bozulan | Dış bağımlılık/güvenlik yüzeyi: runtime gem sayısı 0 → 1 (`rainbow 3.1.1`) |
-| TRIZ | **#24 Aracı:** Rainbow gem'ini `ColorAdapter` arkasında tut; çağıran CLI gem API'sine doğrudan bağlanmaz. |
-| Jev karar noktası | Tekrarlanan biçimlendirme yaklaşımı: `stdlib` — Stdlib yeter; `wrapper_gem` — İnce sarmalayıcı + gem; `vendor` — Vendorla; `none` — Hiçbiri |
+| TRIZ | **#24 Aracı:** `ColorAdapter` gem API'sini uygulamadan saklar; sağlayıcı değişikliği tek noktada kalır. |
+| Jev karar noktası | `stdlib` — Stdlib yeter; `wrapper_gem` — İnce sarmalayıcı + gem; `vendor` — Vendorla; `none` — Hiçbiri |
 
-Uygulama Jev sonucunu ve terminal durum etiketlerini Rainbow üzerinden biçimlendirir. Gem `Gemfile`/`Gemfile.lock` içinde sabittir; Minitest yalnızca test grubu bağımlılığıdır. `AGENTS.md` önceki ödevden kalan stdlib-only sınırını bu devam ödevi için güncelledi. Ağ/JSON istemcisi standart kütüphaneleri kullanır. Seçenekler `data/case.json` içindedir.
+**Çalıştır:** `bundle exec ruby yenilik.rb`
+**Kurulum:** Ruby 3.4, Bundler ve `bundle install`. Canlı Jev için PowerShell'de `$env:GEMINI_API_KEY = "..."` ayarla. **Test:** `bundle exec ruby -Itest -e "Dir['test/test_*.rb'].each { |f| require_relative f }"`
 
-### Önce/sonra: gerçek ölçüm
+**Yapamadıklarım:** CVE/zafiyet taraması ve profiler ile allocation sayımı yapılmadı. Rainbow bu benchmark işinde kodlama tekrarını azaltırken belirgin süre maliyeti ekliyor; sonuçlar aşağıda olduğu gibi raporlandı.
 
-Beş eşleştirilmiş koşu; her koşuda **20.000 etiket × 3 renk biçimlendirme**. Önce el ile ANSI şablonları, sonra Rainbow + `ColorAdapter`. İki yol aynı girdileri ve renk kodlarını üretir; üç renk için çıktı parity testi geçti ve tüm iş yükünün toplam çıktı byte sayısı eşleşti. Her yol bir kez ısındırıldı; sıra koşular arasında dönüşümlü değiştirildi ve her ölçümden önce `GC.start` çağrıldı. `CLOCK_MONOTONIC` kullanıldı. Ruby 3.4.13 / Windows:
+### Beş koşu — gerçek yerel ölçüm
+
+Ruby 3.4.13 / Windows. Her koşu aynı 20.000 etiket üzerinde üç rengi biçimlendirir:
 
 | Koşu | Önce: manuel ANSI (ms) | Sonra: Rainbow (ms) |
 |---:|---:|---:|
@@ -26,30 +29,25 @@ Beş eşleştirilmiş koşu; her koşuda **20.000 etiket × 3 renk biçimlendirm
 | **Ortalama** | **9.822** | **136.804** |
 | **Minimum** | **9.474** | **134.618** |
 | **Maksimum** | **10.357** | **139.133** |
-| Örnek std sapma | 0.343 | 2.083 |
-| Değişim katsayısı | 3.5% | 1.5% |
 
-Süre değişimi `(önce − sonra) / önce × 100` = **−1292.8%**; Rainbow yolu bu iş yükünde yaklaşık **13.93× daha yavaş**. Bu gerçek yerel süre ölçümüdür; yalnızca bu sentetik terminal biçimlendirme yükünü temsil eder. Düşük CV değerleri ölçüm saçılımının görece küçük olduğunu gösterir.
+Süre değişimi `(önce − sonra) / önce × 100` = **−1292.8%**; gem yolu yaklaşık **13.93× daha yavaş**. Değişim katsayısı (CV): manuel **3.5%**, gem **1.5%**.
 
-**Kod tekrarı göstergesi:** karşılaştırma fixture'ı üç elle ANSI escape şablonu kullanır. Aktif adapter yolundaki kaçış şablonları kaynak taramasında **0**; renk/reset kodlamasını gem üstleniyor. Bu statik kaynak ölçümüdür, satır sayısı veya tüm projedeki kod miktarı değildir. Manuel baseline kıyas için benchmark içinde tutulur.
+### Ölçümün adilliği ve kod tekrarı
 
-**Bağımlılık/güvenlik göstergesi:** runtime gem sayısı **0 → 1**; lockfile ayrıca Minitest test bağımlılığını içerir. Bu kaba bağımlılık sayımıdır, zafiyet olasılığı veya CVE taraması değildir.
+İki yol aynı girdileri ve ANSI renk/reset çıktısını üretir. Her renk için parity kontrolü geçer. Ölçümden önce her yol 1.000 etiketlik birer ısınma koşusu çalıştırır; toplam çıktı byte sayıları eşleşir. Beş ölçümde sıra dönüşümlü değiştirilir, her örnek öncesi `GC.start` çalıştırılır ve süre `CLOCK_MONOTONIC` ile alınır. CLI her ham koşuyu, ortalama/min/maks, örnek standart sapmayı ve CV değerini gösterir.
 
-### Gem yavaşlığının nedeni
+**Kod tekrarı göstergesi:** baseline formatter üç elle yazılmış ANSI escape şablonu kullanır. Kaynak taraması aktif `ColorAdapter` yolunda **0** escape şablonu bulur; renk/reset dizilerini Rainbow üretir. Bu statik kaynak sayımıdır; satır sayısı veya tüm proje karmaşıklığı değildir. Baseline yalnızca adil kıyas için benchmark fixture'ında durur.
 
-Rainbow'ın soğuk `require` süresi bu çalıştırmada **5.578 ms** ölçüldü ve beş koşunun sürelerine dahil edilmedi. Bu bir defalık yükleme, her batch'teki yaklaşık 127 ms farkı açıklamıyor. Rainbow kaynak kodu her renk uygulamasında wrapper/presenter nesneleri ve yeni stringler oluşturuyor; SGR kodu `StringUtils` ile ekleniyor. Manuel karşılaştırma doğrudan interpolasyonla ANSI dizisi kuruyor. Süre saçılımı düşük olduğundan gözlenen fark ölçüm gürültüsüyle açıklanmıyor. Bu, kaynak incelemesi ve mikrobenchmark ile sınırlı bir açıklamadır; profiler allocation sayımı yapılmadı.
+**Bağımlılık göstergesi:** runtime gem **0 → 1**; lockfile Minitest test bağımlılığını da içerir. Bu bağımlılık yüzeyi için kaba sayımdır, CVE taraması değildir.
+
+### Gem süre farkının nedeni
+
+Soğuk `require "rainbow"` bu çalıştırmada **5.578 ms** sürdü; bu tek seferlik yükleme beş koşunun sürelerine dahil değil. Dolayısıyla yaklaşık 127 ms/batch farkı gem yüklemesinden kaynaklanmıyor. Rainbow kaynak kodunda her renk çağrısı wrapper/presenter nesneleri ve yeni stringler oluşturuyor, SGR kodunu `StringUtils` ile ekliyor. Manuel formatter ANSI dizisini doğrudan interpolasyonla kuruyor. CV değerleri düşük olduğundan bu örnekte fark ölçüm gürültüsüyle açıklanmıyor. Bu açıklama kaynak incelemesi ve mikrobenchmark ile sınırlı; allocation profiler çalıştırılmadı.
 
 ### Canlı Jev doğrulaması
 
-Son canlı istek `wrapper_gem` seçti: **66.3%**, uçtan uca **549 ms**. Bu değer yalnızca o isteğe aittir; olasılıklar API yanıtından geldi.
+Son canlı çağrı `wrapper_gem` seçti: API olasılığı **66.3%**, uçtan uca yanıt **549 ms**. Bu tek çağrının ölçümüdür. Olasılıklar modelin API yanıtından ayrıştırılır. Jev `Hiçbiri` derse çözüm üretilmez; API hatası seçim/başarı gibi gösterilmez.
 
-**Kurulum:** Ruby 3.4, Bundler, `bundle install`
-**Canlı sunum:** `$env:GEMINI_API_KEY = "..."` ardından `bundle exec ruby yenilik.rb`
-**Test:** `bundle exec ruby -Itest -e "Dir['test/test_*.rb'].each { |f| require_relative f }"`
+### Durum
 
-## Yapamadıklarım
-
-- Rainbow bu ölçüm işinde biçimlendirme tekrarını azaltırken belirgin çalışma zamanı maliyeti ekliyor; başka bir renk gem'i veya gerçek üretim terminali yükü kıyaslanmadı.
-- CVE/zafiyet taraması ve profiler ile allocation sayımı yapılmadı.
-
-GitHub repo public ve son commit ile push edilmiştir. Jev `Hiçbiri` seçerse çözüm uydurulmaz; API hatası da model seçimi gibi gösterilmez.
+GitHub deposu public; `master` son commit ile eşleşecek şekilde push edildi. `AGENTS.md` eski stdlib-only kısıtını bu devam ödevinin gem şartıyla uyumlu hâle getirir. HTTP/JSON istemcisi ve testler standart kütüphanelerde/Minitest'te kalır; Rainbow 3.1.1 `Gemfile` ve `Gemfile.lock` içinde sabitlenmiştir. Seçenekler `data/case.json` içindedir.
