@@ -48,5 +48,10 @@ class DependencyCaseTest < Minitest::Test
     assert_operator result.fetch(:after).fetch(:minimum), :<=, result.fetch(:after).fetch(:maximum)
     assert_equal 1, result.fetch(:gems_after)
     assert_equal 0, result.fetch(:gems_before)
+    assert_equal 3, result.fetch(:ansi_templates_before)
+    assert_equal 0, result.fetch(:ansi_templates_after)
+    assert_equal((result.fetch(:before).fetch(:samples).sum / 5.0).round(3), result.fetch(:before).fetch(:average))
+    assert_equal((result.fetch(:after).fetch(:samples).sum / 5.0).round(3), result.fetch(:after).fetch(:average))
+    assert_operator result.fetch(:rainbow_load_ms), :>=, 0
   end
 end

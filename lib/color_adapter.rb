@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
-require "rainbow"
-
 class ColorAdapter
+  load_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  require "rainbow"
+  LOAD_TIME_MS = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - load_started_at) * 1000.0
+
   def initialize(enabled: true)
     @enabled = enabled
     Rainbow.enabled = enabled

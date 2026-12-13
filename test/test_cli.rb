@@ -28,9 +28,11 @@ class InnovationCLITest < Minitest::Test
     def lockfile_gems = ["bundler"]
     def report(choice) = choice == "none" ? { applied: false, message: "Hiçbiri seçildi; çözüm önerilmedi." } : { applied: true, message: "adapter applied" }
     def benchmark
-      summary = { samples: [1, 2, 3, 4, 5], average: 3, minimum: 1, maximum: 5 }
+      summary = { samples: [1, 2, 3, 4, 5], average: 3, minimum: 1, maximum: 5,
+                  standard_deviation: 1, coefficient_of_variation: 33.3 }
       { before: summary, after: summary, runs: 5, items: 10,
-        copies_before: 3, adapters_after: 1, gems_before: 0, gems_after: 1 }
+        ansi_templates_before: 3, ansi_templates_after: 0, gems_before: 0, gems_after: 1,
+        rainbow_load_ms: 2.0 }
     end
   end
 
@@ -42,6 +44,9 @@ class InnovationCLITest < Minitest::Test
     assert_equal 1, client.calls.length
     assert_includes output.string, "ms:"
     assert_includes output.string, "Ortalama"
+    assert_includes output.string, "ANSI şablonu"
+    assert_includes output.string, "Rainbow require yüklemesi"
+    assert_includes output.string, "saçılım"
     assert_includes output.string, "adapter applied"
   end
 

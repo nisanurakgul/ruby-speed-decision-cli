@@ -68,7 +68,9 @@ class InnovationCLI
     @output.puts "Her koşu ms — önce: #{result.fetch(:before).fetch(:samples).join(', ')}"
     @output.puts "Her koşu ms — sonra: #{result.fetch(:after).fetch(:samples).join(', ')}"
     @output.puts "Ortalama süre değişimi: #{format('%+.1f%%', improvement)} (negatif değer gem yolunun daha yavaş olduğunu gösterir)."
-    @output.puts "Kod kopyası: #{result.fetch(:copies_before)} → #{result.fetch(:adapters_after)} adapter; runtime gem: #{result.fetch(:gems_before)} → #{result.fetch(:gems_after)}."
-    @output.puts "Bu sentetik biçimlendirme iş yüküdür; uygulamanın gerçek çıktısı Rainbow adapter'ını kullanır. Gem güvenlik açığı denetimi değildir."
+    @output.puts "Ham süre saçılımı (std sapma): önce #{result.fetch(:before).fetch(:standard_deviation)} ms (CV #{result.fetch(:before).fetch(:coefficient_of_variation)}%); gem #{result.fetch(:after).fetch(:standard_deviation)} ms (CV #{result.fetch(:after).fetch(:coefficient_of_variation)}%)."
+    @output.puts "Kod tekrarı göstergesi: elle ANSI şablonu #{result.fetch(:ansi_templates_before)} → #{result.fetch(:ansi_templates_after)}; runtime gem: #{result.fetch(:gems_before)} → #{result.fetch(:gems_after)}."
+    @output.puts "Rainbow require yüklemesi: #{result.fetch(:rainbow_load_ms)} ms (benchmark sürelerine dahil değil, tek seferlik)."
+    @output.puts "Aynı ANSI çıktısı parity kontrolünden geçti. Sentetik iş yükü; güvenlik açığı denetimi değildir."
   end
 end
