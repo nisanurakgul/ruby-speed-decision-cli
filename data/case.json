@@ -1,0 +1,13 @@
+{
+  "case": "Nisanur Akgül — Hazır gem ile kod tekrarını azaltmak",
+  "improving": "Tekrarsız, kısa kod",
+  "worsening": "Dışa bağımlılık / güvenlik",
+  "principle": "#24 Aracı: Gem'i tek bir ince sarmalayıcı arkasına al. Böylece uygulama gem API'sine yayılmaz ve değişim tek noktadan yapılır.",
+  "decision_question": "Bu tekrarlanan kod için hangi bağımlılık yaklaşımı uygun?",
+  "options": {
+    "stdlib": "Stdlib yeter",
+    "wrapper_gem": "İnce sarmalayıcı + gem",
+    "vendor": "Vendorla",
+    "none": "Hiçbiri"
+  }
+}

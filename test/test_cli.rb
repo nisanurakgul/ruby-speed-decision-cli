@@ -8,29 +8,47 @@ class InnovationCLITest < Minitest::Test
   class StubDecisionClient
     attr_reader :calls
 
-    def initialize
+    def initialize(choice: "wrapper_gem")
+      @choice = choice
       @calls = []
     end
 
     def choose(context:, question:, options:)
-      @calls << { context: context, question: question, options: options }
-      probabilities = options.keys.to_h { |key| [key, 1.0 / options.length] }
-      { choice: options.keys.first, probabilities: probabilities }
+      @calls << [context, question, options]
+      { choice: @choice, probabilities: options.keys.to_h { |key| [key, key == @choice ? 0.7 : 0.1] } }
     end
   end
 
-  def test_prints_a_table_and_supports_multiple_scenarios
-    input = StringIO.new("API yavaş\n1\n5\n1\nİkinci senaryo\n1\n1\n1\n\n")
+  class StubCase
+    def options
+      { "stdlib" => "Stdlib yeter", "wrapper_gem" => "İnce sarmalayıcı + gem", "none" => "Hiçbiri" }
+    end
+
+    def question = "choose"
+    def lockfile_gems = ["bundler"]
+    def report(choice) = choice == "none" ? { applied: false, message: "Hiçbiri seçildi; çözüm önerilmedi." } : { applied: true, message: "adapter applied" }
+    def benchmark
+      summary = { samples: [1, 2, 3, 4, 5], average: 3, minimum: 1, maximum: 5 }
+      { before: summary, after: summary, runs: 5, items: 10 }
+    end
+  end
+
+  def test_live_decision_and_measurement_table
+    input = StringIO.new("repeat work\n")
     output = StringIO.new
     client = StubDecisionClient.new
+    InnovationCLI.new(input: input, output: output, client: client, case_tool: StubCase.new).run
+    assert_equal 1, client.calls.length
+    assert_includes output.string, "ms:"
+    assert_includes output.string, "Ortalama"
+    assert_includes output.string, "adapter applied"
+  end
 
-    InnovationCLI.new(input: input, output: output, client: client).run
-
-    assert_equal 6, client.calls.length
-    assert_equal %w[parallel queue other], client.calls.fetch(2).fetch(:options).keys
-    assert_includes output.string, "| Step"
-    assert_includes output.string, "| Your choice"
-    assert_equal 2, output.string.scan("=== KARNE ===").length
-    assert_includes output.string, "150–250 ms"
+  def test_none_is_not_replaced_with_a_solution
+    output = StringIO.new
+    InnovationCLI.new(input: StringIO.new("question\n"), output: output,
+                      client: StubDecisionClient.new(choice: "none"), case_tool: StubCase.new).run
+    assert_includes output.string, "Hiçbiri seçildi; çözüm önerilmedi."
+    refute_includes output.string, "#24 Aracı uygulaması:"
   end
 end

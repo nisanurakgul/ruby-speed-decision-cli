@@ -1,68 +1,38 @@
-# Yenilik Algoritması
+# Ruby Gem Karar Laboratuvarı
 
-Ruby 3.4 CLI for comparing a user's software engineering decisions with a closed-set System 1 model, then mapping the trade-off to a TRIZ-inspired engineering principle.
+**Vaka kartı — #5 Nisanur Akgül: Hazır gem ile kod tekrarını azaltmak**
 
-## Installation and execution
+| Başlık | Vaka |
+|---|---|
+| Problem | Tekrarlanan ortak işlemleri gem ile azaltma kararı |
+| İyileşen | Tekrarsız, kısa kod (aynı normalizasyon işleminin kopya sayısı: 3 → 1) |
+| Bozulan | Dışa bağımlılık ve güvenlik yüzeyi (Gemfile.lock girdileri) |
+| TRIZ | **#24 Aracı:** Gem'i ince bir sarmalayıcı arkasında tut; uygulama gem API'sine doğrudan bağlanmasın. |
+| Jev kararı | `stdlib` — Stdlib yeter; `wrapper_gem` — İnce sarmalayıcı + gem; `vendor` — Vendorla; `none` — Hiçbiri |
 
-Install Ruby 3.4 and confirm it is on your PATH:
+**Karar mekanizması:** seçenekler `data/case.json` dosyasından gelir; Jev olasılıkları API cevabından ayrıştırılır. `none` seçilince öneri uydurulmaz. API erişilemezse de Jev seçimi diye `none` gösterilmez; karar yok ve çözüm uygulanmadı diye raporlanır.
 
-```sh
-ruby --version
-```
+| Koşu | Önce: 3 kopya (ms) | Sonra: tek helper (ms) |
+|---:|---:|---:|
+| 1 | 72.791 | 84.266 |
+| 2 | 48.528 | 100.094 |
+| 3 | 99.426 | 83.978 |
+| 4 | 67.503 | 94.104 |
+| 5 | 65.688 | 97.720 |
+| **Ortalama** | **70.787** | **92.033** |
+| **Minimum** | **48.528** | **83.978** |
+| **Maksimum** | **99.426** | **100.094** |
 
-Clone or download this repository. It uses only Ruby standard libraries, so no gem installation is required.
+Beş koşu, aynı 20.000 öğe × 3 normalizasyon işlemi; Ruby 3.4.13, bu geliştirme makinesinde. Süre farkı `(önce − sonra) / önce × 100` = **−30.0%** (helper benchmark'ta yavaşladı). Kopya işlem tanımı 3 → 1 (−66.7%). Lockfile gem girdisi 0 → 0; gem eklenmediği için güvenlik/dependency trade-off'u **ölçülmedi**. Bu benchmark gem adoption benefit'i kanıtlamıyor.
 
-Set `GEMINI_API_KEY` in your environment to enable live scoring. In PowerShell, for the current session:
+**Çalıştır:** `ruby yenilik.rb`
+**Test:** `ruby -Itest -e "Dir['test/test_*.rb'].each { |f| require_relative f }"`
+**Gereksinim:** Ruby 3.4, mevcut proje talimatına uygun olarak yalnızca standart kütüphaneler. Canlı Jev için `GEMINI_API_KEY` ortam değişkeni gerekir; anahtar kaynak koda veya loglara yazılmaz. Karar ms süresi ekranda gösterilir.
 
-```powershell
-$env:GEMINI_API_KEY = "your-key"
-```
+## Yapamadıklarım
 
-The CLI sends real requests to Google's Gemini Decisions API through the existing `DecisionClient`. A live API request through `DecisionClient` was successfully verified. The application makes three requests for each scenario. Each result is checked against the supplied options; `other` is included for every question. API/network errors fail closed and leave that step unscored. The displayed latency is measured end-to-end by this CLI.
+- Proje `AGENTS.md` yönergesi yalnızca standart kütüphanelere izin verdiğinden gerçek hazır gem ekleyip kullanmadım. Bu nedenle vaka isteğinin gem ile kod tekrarını azaltan tam çözümüne ulaşılmadı; Jev'in `wrapper_gem` seçeneği şu an yalnızca plan/prototip raporlar.
+- Mikrobenchmark yalnızca aynı normalizasyon işinin kopyalı ve helper uygulamalarını karşılaştırır; kod güvenliğini veya gerçek gem etkisini ölçmez.
+- Bu ortamda GitHub DNS erişimi başarısız olduğu için public repo doğrulaması ve push yapılamadı. Canlı Jev yanıtı da ağ/DNS erişimi olmadığından doğrulanamadı.
 
-Run the CLI from the repository directory:
-
-```sh
-ruby yenilik.rb
-```
-
-Without a key, the interactive journey still runs, but model scoring reports an unavailable API.
-
-## Tests
-
-```sh
-ruby -Itest -e "Dir['test/test_*.rb'].each { |f| require_relative f }"
-```
-
-## Fortune 500 and Jev research
-
-**Verified Fortune 500 use case — Workday Sana:** Fortune lists Workday at **No. 430 on the 2026 Fortune 500**. In its October 2026 Sana announcement, Workday says Sana's task-adaptive interface is powered by TypeSafe Jev; examples include showing a paycheck card or a leave-request date picker. The New Stack reports that Jev chooses among Workday's predefined design-system components instead of having a generative model create a complete interface. Workday's chief AI officer said the usual full-interface generative approach was “quite slow” and described component selection as near-instant. The sourced motivation is therefore a closed-set UI selection task with latency needs; the articles give no measured Workday-vs-LLM benchmark or Workday-specific latency figures, so none are claimed here.
-
-Sources:
-
-- [Fortune: Workday company profile and 2026 Fortune 500 rank](https://fortune.com/company/workday/)
-- [Workday: Sana announcement naming Jev](https://investor.workday.com/news-and-events/press-releases/news-details/2026/Sana-Is-the-New-Workday-Home-A-Dynamic-Agentic-Experience-Built-to-Finish-the-Work-Not-Just-Answer-Questions/default.aspx)
-- [The New Stack: Workday's Jev use case and rationale](https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/)
-- [Google DeepMind: Gemini Decisions API](https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/) (decision API options, probabilities, and reported latency)
-
-## Sample scorecard
-
-```text
-=== KARNE ===
-Niyet: API is slow and reviews are piling up
-+-----------------+----------------------------------+---------+----------------------------------+---------+---------+
-| Step            | Model choice                     | P       | Your choice                      | Penalty | ms      |
-+-----------------+----------------------------------+---------+----------------------------------+---------+---------+
-| Problem         | Slow response time               | 72.0%   | Slow response time               | 0       | 182     |
-| Trade-off       | Memory / storage use increases   | 48.0%   | Infrastructure cost increases    | 1       | 176     |
-| TRIZ solution   | Caching                          | 80.0%   | Caching                          | 0       | 169     |
-+-----------------+----------------------------------+---------+----------------------------------+---------+---------+
-Penalty: 1 | Level: TRIZ Explorer
-TRIZ note: Store reusable results to reduce repeated work.
-```
-
-Numbers above are illustrative formatting only, not a live API response.
-
-The TRIZ-inspired matrix narrows solution candidates by the selected negative effect and always includes `other`; the model does not receive the current user answer before choosing for that step.
-
-The CLI supports multiple scenarios in one session. Enter a new intention after a scorecard; submit an empty intention to exit.
+"Hiçbiri" ve API hatası yolları otomatik çözüm üretmez. Gemfile.lock sayımı paket adlarını listeler; güvenlik açığı taraması değildir.
